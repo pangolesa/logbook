@@ -1,0 +1,13 @@
+{
+  "name": "logbook-server",
+  "version": "1.0.0",
+  "description": "Evidencija raspodele poslova - lokalni server / Vercel",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.0",
+    "@upstash/redis": "^1.34.0"
+  }
+}

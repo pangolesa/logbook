@@ -1,0 +1,1812 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Evidencija raspodele poslova</title>
+<style>
+:root {
+  --primary: #006884;
+  --primary-dark: #005468;
+  --danger: #dc2626;
+  --warning: #f59e0b;
+  --success: #16a34a;
+  --bg: #f1f5f9;
+  --card: #ffffff;
+  --text: #1e293b;
+  --text-light: #64748b;
+  --border: #e2e8f0;
+  --urgent-bg: #fef2f2;
+  --urgent-border: #fca5a5;
+  --soon-bg: #fffbeb;
+  --soon-border: #fcd34d;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+header {
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  color: white;
+  padding: 1.2rem 2rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+header h1 { font-size: 1.3rem; font-weight: 600; display: flex; align-items: center; gap: 0.5rem; }
+
+/* App menu */
+.app-menu-wrap { position: relative; }
+
+.btn-app-icon {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 1.5rem;
+  line-height: 1;
+  padding: 0.1rem;
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,0.3));
+  transition: transform 0.15s;
+  display: flex;
+  align-items: center;
+}
+
+.btn-app-icon:hover { transform: scale(1.15); }
+
+.app-dropdown {
+  display: none;
+  position: absolute;
+  top: calc(100% + 0.6rem);
+  left: 0;
+  background: white;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+  min-width: 240px;
+  overflow: hidden;
+  z-index: 150;
+}
+
+.app-dropdown.open { display: block; }
+
+.app-dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1.1rem;
+  cursor: pointer;
+  font-size: 0.9rem;
+  color: var(--text);
+  border: none;
+  background: none;
+  width: 100%;
+  text-align: left;
+  transition: background 0.15s;
+}
+
+.app-dropdown-item:hover { background: #f1f5f9; }
+
+.app-dropdown-item .menu-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.app-dropdown-item .menu-icon.green { background: #dcfce7; }
+.app-dropdown-item .menu-icon.blue { background: #dbeafe; }
+
+.app-dropdown-divider { height: 1px; background: var(--border); margin: 0.25rem 0; }
+
+.app-dropdown-header {
+  padding: 0.6rem 1.1rem 0.3rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-light);
+}
+
+.app-dropdown-item.danger { color: var(--danger); }
+.app-dropdown-item.danger .menu-icon { background: #fee2e2; }
+.app-dropdown-item.danger:hover { background: #fef2f2; }
+
+/* Backup period modal */
+.backup-period-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.backup-period-options label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  transition: all 0.15s;
+}
+
+.backup-period-options label:hover { border-color: var(--primary); background: #f0f7ff; }
+.backup-period-options input[type="radio"] { accent-color: var(--primary); width: 16px; height: 16px; }
+
+.date-range-row {
+  display: none;
+  gap: 0.75rem;
+  align-items: center;
+  margin-top: 0.25rem;
+  padding: 0.75rem;
+  background: #f8fafc;
+  border-radius: 8px;
+}
+
+.date-range-row.visible { display: flex; }
+.date-range-row label { font-size: 0.85rem; font-weight: 500; white-space: nowrap; }
+.date-range-row input { flex: 1; padding: 0.5rem 0.65rem; border: 1px solid var(--border); border-radius: 6px; font-size: 0.875rem; }
+
+.header-actions { display: flex; gap: 0.75rem; align-items: center; }
+
+.badge {
+  background: var(--danger);
+  color: white;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  margin-left: 4px;
+}
+
+.badge.hidden { display: none; }
+
+.btn {
+  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.btn-primary { background: white; color: var(--primary); }
+.btn-primary:hover { background: #f0f0f0; }
+.btn-secondary { background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.3); }
+.btn-secondary:hover { background: rgba(255,255,255,0.3); }
+.btn-danger { background: var(--danger); color: white; }
+.btn-danger:hover { background: #b91c1c; }
+.btn-success { background: var(--success); color: white; }
+.btn-success:hover { background: #15803d; }
+.btn-small { padding: 0.3rem 0.6rem; font-size: 0.8rem; }
+.btn-icon { padding: 0.3rem; background: none; border: none; cursor: pointer; color: var(--text-light); font-size: 1.1rem; }
+.btn-icon:hover { color: var(--text); }
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+/* Stats bar */
+.stats-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.stats-left {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.stats-right {
+  background: var(--card);
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  padding: 1rem 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.stats-right-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-shrink: 0;
+  padding-right: 1.25rem;
+  border-right: 1px solid var(--border);
+}
+
+.stats-right-header .stat-icon { flex-shrink: 0; }
+.stats-right-header h3 { font-size: 0.95rem; font-weight: 600; color: var(--text); white-space: nowrap; }
+
+.completed-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 0.75rem;
+  flex: 1;
+}
+
+.completed-item {
+  text-align: center;
+  padding: 0.75rem 0.5rem;
+  background: #f0fdf4;
+  border-radius: 8px;
+}
+
+.completed-item .stat-number { font-size: 1.5rem; font-weight: 700; color: var(--success); }
+.completed-item .stat-label { font-size: 0.75rem; color: var(--text-light); margin-top: 0.2rem; }
+
+.stat-card {
+  background: var(--card);
+  border-radius: 10px;
+  padding: 1rem 1.25rem;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.stat-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+}
+
+.stat-icon.blue { background: #dbeafe; }
+.stat-icon.green { background: #dcfce7; }
+.stat-icon.yellow { background: #fef3c7; }
+.stat-icon.red { background: #fee2e2; }
+
+.stat-info .stat-number { font-size: 1.5rem; font-weight: 700; }
+.stat-info .stat-label { font-size: 0.8rem; color: var(--text-light); }
+
+/* Toolbar */
+.toolbar {
+  display: flex;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.search-box {
+  flex: 1;
+  min-width: 200px;
+  position: relative;
+}
+
+.search-box input {
+  width: 100%;
+  padding: 0.6rem 0.75rem 0.6rem 2.2rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.9rem;
+  background: var(--card);
+}
+
+.search-box::before {
+  content: "\1F50D";
+  position: absolute;
+  left: 0.7rem;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.9rem;
+}
+
+select.filter-select {
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.9rem;
+  background: var(--card);
+  cursor: pointer;
+}
+
+/* Table */
+.table-wrapper {
+  background: var(--card);
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th {
+  background: #f8fafc;
+  padding: 0.75rem 1rem;
+  text-align: left;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--text-light);
+  letter-spacing: 0.03em;
+  border-bottom: 2px solid var(--border);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+
+th:hover { color: var(--text); }
+th .sort-arrow { margin-left: 4px; font-size: 0.7rem; }
+
+td {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.9rem;
+  vertical-align: middle;
+}
+
+tr:last-child td { border-bottom: none; }
+tr:hover { background: #f8fafc; }
+
+tr.urgent { background: var(--urgent-bg); }
+tr.urgent:hover { background: #fde8e8; }
+tr.soon { background: var(--soon-bg); }
+tr.soon:hover { background: #fef5d5; }
+tr.completed { opacity: 0.6; }
+tr.completed td { text-decoration: line-through; text-decoration-color: var(--text-light); }
+
+.status-badge {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status-active { background: #dbeafe; color: #1d4ed8; }
+.status-completed { background: #dcfce7; color: #15803d; }
+.status-overdue { background: #fee2e2; color: #dc2626; }
+.status-soon { background: #fef3c7; color: #b45309; }
+
+.priority-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 4px;
+}
+
+.priority-high { background: var(--danger); }
+.priority-medium { background: var(--warning); }
+.priority-low { background: var(--success); }
+
+.actions-cell { white-space: nowrap; display: flex; gap: 0.3rem; }
+
+.note-cell {
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.note-cell:hover {
+  white-space: normal;
+  overflow: visible;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 3rem;
+  color: var(--text-light);
+}
+
+.empty-state .empty-icon { font-size: 3rem; margin-bottom: 1rem; }
+
+/* Modal */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 200;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 2rem;
+  overflow-y: auto;
+}
+
+.modal-overlay.active { display: flex; }
+
+.modal {
+  background: var(--card);
+  border-radius: 12px;
+  width: 100%;
+  max-width: 560px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  margin-top: 2rem;
+}
+
+.modal-header {
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.modal-header h2 { font-size: 1.1rem; }
+
+.modal-body { padding: 1.5rem; }
+
+.modal-footer {
+  padding: 1rem 1.5rem;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.form-group { margin-bottom: 1rem; }
+.form-group label {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 500;
+  margin-bottom: 0.35rem;
+  color: var(--text);
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-family: inherit;
+  transition: border-color 0.2s;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+}
+
+.form-group textarea { resize: vertical; min-height: 80px; }
+
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; }
+
+/* Employee list in modal */
+.employee-list {
+  list-style: none;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.employee-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.employee-list li:last-child { border-bottom: none; }
+
+.add-employee-row {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.add-employee-row input { flex: 1; }
+
+/* Notification toast */
+.toast-container {
+  position: fixed;
+  top: 80px;
+  right: 1.5rem;
+  z-index: 300;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.toast {
+  background: var(--card);
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  animation: slideIn 0.3s ease;
+  border-left: 4px solid var(--primary);
+  max-width: 360px;
+}
+
+.toast.warning { border-left-color: var(--warning); }
+.toast.error { border-left-color: var(--danger); }
+.toast.success { border-left-color: var(--success); }
+
+@keyframes slideIn {
+  from { transform: translateX(100%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+/* Notification bell pulse */
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.15); }
+}
+
+.bell-pulse { animation: pulse 1s infinite; }
+
+/* Voice input */
+.input-with-voice {
+  display: flex;
+  gap: 0.4rem;
+  align-items: stretch;
+}
+
+.input-with-voice input,
+.input-with-voice textarea {
+  flex: 1;
+  min-width: 0;
+}
+
+.btn-voice {
+  width: 40px;
+  min-width: 40px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  color: var(--text-light);
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.btn-voice:hover { border-color: var(--primary); color: var(--primary); }
+
+.btn-voice.recording {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: white;
+  animation: pulse 0.8s infinite;
+}
+
+.btn-voice.disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Sender with datalist + manage button */
+.sender-row {
+  display: flex;
+  gap: 0.4rem;
+  align-items: stretch;
+}
+
+.sender-row input { flex: 1; min-width: 0; }
+
+.btn-manage-senders {
+  width: 40px;
+  min-width: 40px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  color: var(--text-light);
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.btn-manage-senders:hover { border-color: var(--primary); color: var(--primary); }
+
+/* Responsive */
+@media (max-width: 768px) {
+  header { flex-direction: column; gap: 0.75rem; text-align: center; }
+  .form-row { grid-template-columns: 1fr; }
+  .form-row-3 { grid-template-columns: 1fr; }
+  .stats-left { grid-template-columns: 1fr; }
+  .completed-grid { grid-template-columns: 1fr; }
+  .container { padding: 1rem; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>
+    <div class="app-menu-wrap">
+      <button class="btn-app-icon" onclick="toggleAppMenu(event)" title="Meni">&#128293;</button>
+      <div class="app-dropdown" id="appDropdown">
+        <div class="app-dropdown-header">Podaci</div>
+        <button class="app-dropdown-item" onclick="exportData()">
+          <span class="menu-icon green">&#128229;</span>
+          <span>Izvezi podatke u tabelu</span>
+        </button>
+        <button class="app-dropdown-item" onclick="backupData()">
+          <span class="menu-icon blue">&#128190;</span>
+          <span>Napravi backup (JSON)</span>
+        </button>
+        <div class="app-dropdown-divider"></div>
+        <button class="app-dropdown-item" onclick="document.getElementById('importFile').click()">
+          <span class="menu-icon blue">&#128228;</span>
+          <span>Uvezi podatke (Restore)</span>
+        </button>
+        <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+        <div class="app-dropdown-divider"></div>
+        <div class="app-dropdown-header">Brisanje</div>
+        <button class="app-dropdown-item danger" onclick="deleteAllData()">
+          <span class="menu-icon">&#128465;</span>
+          <span>Obriši sve podatke</span>
+        </button>
+        <button class="app-dropdown-item danger" onclick="deleteEntriesOnly()">
+          <span class="menu-icon">&#128221;</span>
+          <span>Obriši unose (zadrži zaposlene i pošiljaoce)</span>
+        </button>
+      </div>
+    </div>
+    Evidencija raspodele poslova
+  </h1>
+  <div class="header-actions">
+    <button class="btn btn-secondary" onclick="openEmployeeModal()">Zaposleni</button>
+    <button class="btn btn-primary" onclick="openEntryModal()">+ Novi unos</button>
+    <button class="btn btn-secondary" id="notifBtn" onclick="showOverdueList()" title="Obaveštenja o rokovima">
+      Rokovi <span class="badge hidden" id="notifBadge">0</span>
+    </button>
+    <div id="autoBackupStatus" title="Auto backup status" style="display:none;align-items:center;gap:0.4rem;font-size:0.8rem;background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.25);border-radius:6px;padding:0.35rem 0.7rem;">
+      <span id="autoBackupDot" style="width:8px;height:8px;border-radius:50%;background:#4ade80;flex-shrink:0;display:inline-block;"></span>
+      <span id="autoBackupLabel">Backup: —</span>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <div class="stats-bar">
+    <div class="stats-right">
+      <div class="stats-right-header">
+        <div class="stat-icon green">&#9989;</div>
+        <h3>Završeno</h3>
+      </div>
+      <div class="completed-grid">
+        <div class="completed-item">
+          <div class="stat-number" id="statCompletedMonth">0</div>
+          <div class="stat-label">Ovog meseca</div>
+        </div>
+        <div class="completed-item">
+          <div class="stat-number" id="statCompletedWeek">0</div>
+          <div class="stat-label">Ove nedelje</div>
+        </div>
+        <div class="completed-item">
+          <div class="stat-number" id="statCompletedToday">0</div>
+          <div class="stat-label">Danas</div>
+        </div>
+      </div>
+    </div>
+    <div class="stats-left">
+      <div class="stat-card">
+        <div class="stat-icon blue">&#128233;</div>
+        <div class="stat-info">
+          <div class="stat-number" id="statTotal">0</div>
+          <div class="stat-label">Na čekanju</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon yellow">&#9203;</div>
+        <div class="stat-info">
+          <div class="stat-number" id="statSoon">0</div>
+          <div class="stat-label">Ističe uskoro</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon red">&#9888;</div>
+        <div class="stat-info">
+          <div class="stat-number" id="statOverdue">0</div>
+          <div class="stat-label">Probijen rok</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="  Pretraga po predmetu, zaposlenom, napomeni..." oninput="renderTable()">
+    </div>
+    <select class="filter-select" id="filterStatus" onchange="renderTable()">
+      <option value="all">Svi statusi</option>
+      <option value="active">Aktivni</option>
+      <option value="soon">Ističe uskoro</option>
+      <option value="overdue">Probijen rok</option>
+      <option value="completed">Završeno</option>
+    </select>
+    <select class="filter-select" id="filterEmployee" onchange="renderTable()">
+      <option value="all">Svi zaposleni</option>
+    </select>
+    <select class="filter-select" id="filterPriority" onchange="renderTable()">
+      <option value="all">Svi prioriteti</option>
+      <option value="high">Visok</option>
+      <option value="medium">Srednji</option>
+      <option value="low">Nizak</option>
+    </select>
+  </div>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th onclick="sortBy('date')">Datum <span class="sort-arrow" id="sort-date"></span></th>
+          <th onclick="sortBy('subject')">Predmet <span class="sort-arrow" id="sort-subject"></span></th>
+          <th onclick="sortBy('delegatedBy')">Delegirao <span class="sort-arrow" id="sort-delegatedBy"></span></th>
+          <th onclick="sortBy('assignee')">Prosleđeno <span class="sort-arrow" id="sort-assignee"></span></th>
+          <th>Prioritet</th>
+          <th onclick="sortBy('deadline')">Rok <span class="sort-arrow" id="sort-deadline"></span></th>
+          <th>Status</th>
+          <th>Napomena</th>
+          <th>Akcije</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+    <div class="empty-state" id="emptyState" style="display:none;">
+      <div class="empty-icon">&#128236;</div>
+      <p>Nema unosa. Kliknite "Novi unos" da dodate prvi.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Entry Modal -->
+<div class="modal-overlay" id="entryModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="entryModalTitle">Novi unos</h2>
+      <button class="btn-icon" onclick="closeModal('entryModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="entryId">
+      <div class="form-group">
+        <label>Predmet emaila *</label>
+        <div class="input-with-voice">
+          <input type="text" id="entrySubject" placeholder="Unesite predmet emaila">
+          <button type="button" class="btn-voice" id="voiceSubject" onclick="toggleVoice('entrySubject', this)" title="Govorni unos">&#127908;</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Pošiljalac</label>
+        <div class="sender-row">
+          <input type="text" id="entrySender" placeholder="Email ili ime pošiljaoca" list="senderDatalist">
+          <datalist id="senderDatalist"></datalist>
+          <button type="button" class="btn-manage-senders" onclick="openSenderModal()" title="Upravljanje pošiljaocima">&#9881;</button>
+        </div>
+      </div>
+      <div class="form-row-3">
+        <div class="form-group">
+          <label>Zadatak delegirao</label>
+          <select id="entryDelegatedBy">
+            <option value="">-- Izaberite --</option>
+            <option>Nedeljko Gagić</option>
+            <option>Aleksandar Radosavljević</option>
+            <option>Davor Vidović</option>
+            <option>Miloš Milenković</option>
+            <option>Milorad Spasojević</option>
+            <option>Milan Kocić</option>
+            <option>Željko Čavić</option>
+            <option>Saša Kovačević</option>
+            <option>Dragan Lukić</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Prosleđeno zaposlenom *</label>
+          <select id="entryAssignee">
+            <option value="">-- Izaberite --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Prioritet</label>
+          <select id="entryPriority">
+            <option value="medium">Srednji</option>
+            <option value="high">Visok</option>
+            <option value="low">Nizak</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Datum prijema</label>
+          <input type="date" id="entryDate">
+        </div>
+        <div class="form-group">
+          <label>Rok za odgovor *</label>
+          <input type="date" id="entryDeadline">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Napomena</label>
+        <div class="input-with-voice">
+          <textarea id="entryNote" placeholder="Dodatne informacije..."></textarea>
+          <button type="button" class="btn-voice" id="voiceNote" onclick="toggleVoice('entryNote', this)" title="Govorni unos">&#127908;</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" style="color:var(--text);" onclick="closeModal('entryModal')">Otkaži</button>
+      <button class="btn btn-primary" style="background:var(--primary);color:white;" onclick="saveEntry()">Sačuvaj</button>
+    </div>
+  </div>
+</div>
+
+<!-- Employee Modal -->
+<div class="modal-overlay" id="employeeModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Upravljanje zaposlenima</h2>
+      <button class="btn-icon" onclick="closeModal('employeeModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="add-employee-row">
+        <input type="text" id="newEmployeeName" placeholder="Ime i prezime zaposlenog">
+        <button class="btn btn-primary" style="background:var(--primary);color:white;" onclick="addEmployee()">Dodaj</button>
+      </div>
+      <ul class="employee-list" id="employeeList"></ul>
+    </div>
+  </div>
+</div>
+
+<!-- Overdue Modal -->
+<div class="modal-overlay" id="overdueModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Upozorenja o rokovima</h2>
+      <button class="btn-icon" onclick="closeModal('overdueModal')">&times;</button>
+    </div>
+    <div class="modal-body" id="overdueList"></div>
+  </div>
+</div>
+
+<!-- Backup Period Modal -->
+<div class="modal-overlay" id="backupModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>&#128190; Napravi backup</h2>
+      <button class="btn-icon" onclick="closeModal('backupModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:0.875rem;color:var(--text-light);margin-bottom:1rem;">Izaberite vremenski period za koji želite napraviti backup:</p>
+      <div class="backup-period-options">
+        <label>
+          <input type="radio" name="backupPeriod" value="all" checked onchange="toggleDateRange(this)">
+          Svi podaci (ceo period)
+        </label>
+        <label>
+          <input type="radio" name="backupPeriod" value="range" onchange="toggleDateRange(this)">
+          Određeni vremenski raspon
+        </label>
+      </div>
+      <div class="date-range-row" id="dateRangeRow">
+        <label>Od:</label>
+        <input type="date" id="backupFrom">
+        <label>Do:</label>
+        <input type="date" id="backupTo">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" style="color:var(--text);" onclick="closeModal('backupModal')">Otkaži</button>
+      <button class="btn btn-primary" style="background:var(--primary);color:white;" onclick="executeBackup()">&#128190; Preuzmi backup</button>
+    </div>
+  </div>
+</div>
+
+<!-- Sender Modal -->
+<div class="modal-overlay" id="senderModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Upravljanje pošiljaocima</h2>
+      <button class="btn-icon" onclick="closeModal('senderModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="add-employee-row">
+        <input type="text" id="newSenderName" placeholder="Ime ili email pošiljaoca">
+        <button class="btn btn-primary" style="background:var(--primary);color:white;" onclick="addSender()">Dodaj</button>
+      </div>
+      <ul class="employee-list" id="senderList"></ul>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Audio for notification -->
+<audio id="notifSound" preload="auto">
+  <source src="data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdH2Nk4+Coverage" type="audio/wav">
+</audio>
+
+<script>
+// ---- Data layer (in-memory cache + server sync) ----
+const _cache = {
+  entries: [],
+  employees: [],
+  senders: [],
+  lastAutoBackup: null
+};
+
+function _saveToServer(url, data) {
+  fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  }).catch(err => {
+    console.error('Server save failed:', url, err);
+    showToast('Greška pri čuvanju na server!', 'error');
+  });
+}
+
+function loadEntries() { return _cache.entries; }
+function saveEntries(entries) {
+  _cache.entries = entries;
+  _saveToServer('/api/entries', entries);
+}
+function loadEmployees() { return _cache.employees; }
+function saveEmployees(employees) {
+  _cache.employees = employees;
+  _saveToServer('/api/employees', employees);
+}
+
+// ---- Helpers ----
+function generateId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
+function formatDate(dateStr) {
+  if (!dateStr) return '-';
+  const d = new Date(dateStr);
+  return d.toLocaleDateString('sr-Latn-RS', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+function daysUntil(dateStr) {
+  if (!dateStr) return Infinity;
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
+  const target = new Date(dateStr);
+  target.setHours(0, 0, 0, 0);
+  return Math.ceil((target - now) / (1000 * 60 * 60 * 24));
+}
+
+function getStatus(entry) {
+  if (entry.completed) return 'completed';
+  const days = daysUntil(entry.deadline);
+  if (days < 0) return 'overdue';
+  if (days <= 2) return 'soon';
+  return 'active';
+}
+
+function statusLabel(status) {
+  const map = { active: 'Aktivan', completed: 'Završeno', overdue: 'Probijen rok', soon: 'Ističe uskoro' };
+  return map[status] || status;
+}
+
+function priorityLabel(p) {
+  const map = { high: 'Visok', medium: 'Srednji', low: 'Nizak' };
+  return map[p] || p;
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// ---- Sorting ----
+let currentSort = { field: 'deadline', dir: 'asc' };
+
+function sortBy(field) {
+  if (currentSort.field === field) {
+    currentSort.dir = currentSort.dir === 'asc' ? 'desc' : 'asc';
+  } else {
+    currentSort.field = field;
+    currentSort.dir = 'asc';
+  }
+  renderTable();
+}
+
+function updateSortArrows() {
+  document.querySelectorAll('.sort-arrow').forEach(el => el.textContent = '');
+  const el = document.getElementById('sort-' + currentSort.field);
+  if (el) el.textContent = currentSort.dir === 'asc' ? '\u25B2' : '\u25BC';
+}
+
+// ---- Rendering ----
+function renderTable() {
+  const entries = loadEntries();
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  const filterStatus = document.getElementById('filterStatus').value;
+  const filterEmployee = document.getElementById('filterEmployee').value;
+  const filterPriority = document.getElementById('filterPriority').value;
+
+  let filtered = entries.filter(e => {
+    const status = getStatus(e);
+    if (filterStatus !== 'all' && status !== filterStatus) return false;
+    if (filterEmployee !== 'all' && e.assignee !== filterEmployee) return false;
+    if (filterPriority !== 'all' && e.priority !== filterPriority) return false;
+    if (search) {
+      const haystack = [e.subject, e.assignee, e.sender, e.note].join(' ').toLowerCase();
+      if (!haystack.includes(search)) return false;
+    }
+    return true;
+  });
+
+  // Sort
+  filtered.sort((a, b) => {
+    let va = a[currentSort.field] || '';
+    let vb = b[currentSort.field] || '';
+    if (currentSort.field === 'date' || currentSort.field === 'deadline') {
+      va = va ? new Date(va).getTime() : 0;
+      vb = vb ? new Date(vb).getTime() : 0;
+    } else {
+      va = va.toLowerCase();
+      vb = vb.toLowerCase();
+    }
+    if (va < vb) return currentSort.dir === 'asc' ? -1 : 1;
+    if (va > vb) return currentSort.dir === 'asc' ? 1 : -1;
+    return 0;
+  });
+
+  const tbody = document.getElementById('tableBody');
+  const emptyState = document.getElementById('emptyState');
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = '';
+    emptyState.style.display = 'block';
+  } else {
+    emptyState.style.display = 'none';
+    tbody.innerHTML = filtered.map(e => {
+      const status = getStatus(e);
+      const days = daysUntil(e.deadline);
+      let deadlineDisplay = formatDate(e.deadline);
+      if (status === 'overdue') deadlineDisplay += ` (${Math.abs(days)} dana kašnjenja)`;
+      else if (status === 'soon') deadlineDisplay += ` (još ${days} dana)`;
+
+      return `<tr class="${status}">
+        <td>${formatDate(e.date)}</td>
+        <td><strong>${escapeHtml(e.subject)}</strong>${e.sender ? '<br><small style="color:var(--text-light)">' + escapeHtml(e.sender) + '</small>' : ''}</td>
+        <td>${escapeHtml(e.delegatedBy || '-')}</td>
+        <td>${escapeHtml(e.assignee)}</td>
+        <td><span class="priority-dot priority-${e.priority}"></span>${priorityLabel(e.priority)}</td>
+        <td>${deadlineDisplay}</td>
+        <td><span class="status-badge status-${status}">${statusLabel(status)}</span></td>
+        <td class="note-cell" title="${escapeHtml(e.note || '')}">${escapeHtml(e.note || '-')}</td>
+        <td><div class="actions-cell">
+          ${!e.completed ? `<button class="btn btn-success btn-small" onclick="completeEntry('${e.id}')" title="Označi kao završeno">&#10003;</button>` : ''}
+          <button class="btn btn-small" style="background:var(--primary);color:white;" onclick="editEntry('${e.id}')" title="Izmeni">&#9998;</button>
+          <button class="btn btn-danger btn-small" onclick="deleteEntry('${e.id}')" title="Obriši">&#128465;</button>
+        </div></td>
+      </tr>`;
+    }).join('');
+  }
+
+  updateSortArrows();
+  updateStats();
+}
+
+function updateStats() {
+  const entries = loadEntries();
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
+
+  // Start of current week (Monday)
+  const weekStart = new Date(now);
+  const day = weekStart.getDay();
+  const diff = day === 0 ? 6 : day - 1;
+  weekStart.setDate(weekStart.getDate() - diff);
+
+  // Start of current month
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+
+  let pending = 0, soon = 0, overdue = 0;
+  let completedToday = 0, completedWeek = 0, completedMonth = 0;
+
+  entries.forEach(e => {
+    const s = getStatus(e);
+    if (s === 'completed') {
+      if (e.completedDate) {
+        const cd = new Date(e.completedDate);
+        cd.setHours(0, 0, 0, 0);
+        if (cd.getTime() === now.getTime()) completedToday++;
+        if (cd >= weekStart) completedWeek++;
+        if (cd >= monthStart) completedMonth++;
+      }
+    } else {
+      pending++;
+      if (s === 'soon') soon++;
+      else if (s === 'overdue') overdue++;
+    }
+  });
+
+  document.getElementById('statTotal').textContent = pending;
+  document.getElementById('statSoon').textContent = soon;
+  document.getElementById('statOverdue').textContent = overdue;
+  document.getElementById('statCompletedMonth').textContent = completedMonth;
+  document.getElementById('statCompletedWeek').textContent = completedWeek;
+  document.getElementById('statCompletedToday').textContent = completedToday;
+
+  const badge = document.getElementById('notifBadge');
+  const alertCount = soon + overdue;
+  badge.textContent = alertCount;
+  badge.classList.toggle('hidden', alertCount === 0);
+
+  const notifBtn = document.getElementById('notifBtn');
+  notifBtn.classList.toggle('bell-pulse', alertCount > 0);
+}
+
+function populateEmployeeDropdowns() {
+  const employees = loadEmployees();
+  const opts = '<option value="">-- Izaberite --</option>' +
+    employees.map(e => `<option value="${escapeHtml(e)}">${escapeHtml(e)}</option>`).join('');
+
+  const entrySelect = document.getElementById('entryAssignee');
+  const filterSelect = document.getElementById('filterEmployee');
+
+  const prevAssignee = entrySelect.value;
+  const prevFilter = filterSelect.value;
+
+  entrySelect.innerHTML = opts;
+  entrySelect.value = prevAssignee;
+
+  filterSelect.innerHTML = '<option value="all">Svi zaposleni</option>' +
+    employees.map(e => `<option value="${escapeHtml(e)}">${escapeHtml(e)}</option>`).join('');
+  filterSelect.value = prevFilter;
+}
+
+// ---- Entry CRUD ----
+function openEntryModal(id) {
+  document.getElementById('entryId').value = '';
+  document.getElementById('entrySubject').value = '';
+  document.getElementById('entrySender').value = '';
+  document.getElementById('entryDelegatedBy').value = '';
+  document.getElementById('entryAssignee').value = '';
+  document.getElementById('entryPriority').value = 'medium';
+  document.getElementById('entryDate').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('entryDeadline').value = '';
+  document.getElementById('entryNote').value = '';
+  document.getElementById('entryModalTitle').textContent = 'Novi unos';
+  populateEmployeeDropdowns();
+  populateSenderDatalist();
+  openModal('entryModal');
+}
+
+function editEntry(id) {
+  const entries = loadEntries();
+  const e = entries.find(x => x.id === id);
+  if (!e) return;
+  populateEmployeeDropdowns();
+  populateSenderDatalist();
+  document.getElementById('entryId').value = e.id;
+  document.getElementById('entrySubject').value = e.subject;
+  document.getElementById('entrySender').value = e.sender || '';
+  document.getElementById('entryDelegatedBy').value = e.delegatedBy || '';
+  document.getElementById('entryAssignee').value = e.assignee;
+  document.getElementById('entryPriority').value = e.priority;
+  document.getElementById('entryDate').value = e.date;
+  document.getElementById('entryDeadline').value = e.deadline;
+  document.getElementById('entryNote').value = e.note || '';
+  document.getElementById('entryModalTitle').textContent = 'Izmeni unos';
+  openModal('entryModal');
+}
+
+function saveEntry() {
+  const subject = document.getElementById('entrySubject').value.trim();
+  const assignee = document.getElementById('entryAssignee').value;
+  const deadline = document.getElementById('entryDeadline').value;
+
+  if (!subject) { showToast('Unesite predmet emaila.', 'error'); return; }
+  if (!assignee) { showToast('Izaberite zaposlenog.', 'error'); return; }
+  if (!deadline) { showToast('Unesite rok za odgovor.', 'error'); return; }
+
+  const entries = loadEntries();
+  const id = document.getElementById('entryId').value;
+  const data = {
+    id: id || generateId(),
+    subject,
+    sender: document.getElementById('entrySender').value.trim(),
+    delegatedBy: document.getElementById('entryDelegatedBy').value,
+    assignee,
+    priority: document.getElementById('entryPriority').value,
+    date: document.getElementById('entryDate').value,
+    deadline,
+    note: document.getElementById('entryNote').value.trim(),
+    completed: false
+  };
+
+  if (id) {
+    const idx = entries.findIndex(x => x.id === id);
+    if (idx !== -1) {
+      data.completed = entries[idx].completed;
+      data.completedDate = entries[idx].completedDate || null;
+      entries[idx] = data;
+    }
+  } else {
+    entries.push(data);
+  }
+
+  saveEntries(entries);
+  closeModal('entryModal');
+  renderTable();
+  showToast(id ? 'Unos je ažuriran.' : 'Novi unos je dodat.', 'success');
+}
+
+function deleteEntry(id) {
+  if (!confirm('Da li ste sigurni da želite da obrišete ovaj unos?')) return;
+  const entries = loadEntries().filter(x => x.id !== id);
+  saveEntries(entries);
+  renderTable();
+  showToast('Unos je obrisan.', 'warning');
+}
+
+function completeEntry(id) {
+  const entries = loadEntries();
+  const e = entries.find(x => x.id === id);
+  if (e) {
+    e.completed = true;
+    e.completedDate = new Date().toISOString().slice(0, 10);
+    saveEntries(entries);
+    renderTable();
+    showToast('Zadatak označen kao završen.', 'success');
+  }
+}
+
+// ---- Employee CRUD ----
+function openEmployeeModal() {
+  renderEmployeeList();
+  openModal('employeeModal');
+}
+
+function renderEmployeeList() {
+  const employees = loadEmployees();
+  const list = document.getElementById('employeeList');
+  if (employees.length === 0) {
+    list.innerHTML = '<li style="color:var(--text-light);justify-content:center;">Nema zaposlenih. Dodajte prvog.</li>';
+  } else {
+    list.innerHTML = employees.map(e =>
+      `<li>${escapeHtml(e)} <button class="btn btn-danger btn-small" onclick="removeEmployee('${escapeHtml(e)}')">Ukloni</button></li>`
+    ).join('');
+  }
+}
+
+function addEmployee() {
+  const input = document.getElementById('newEmployeeName');
+  const name = input.value.trim();
+  if (!name) { showToast('Unesite ime zaposlenog.', 'error'); return; }
+  const employees = loadEmployees();
+  if (employees.includes(name)) { showToast('Zaposleni već postoji.', 'error'); return; }
+  employees.push(name);
+  employees.sort((a, b) => a.localeCompare(b, 'sr'));
+  saveEmployees(employees);
+  input.value = '';
+  renderEmployeeList();
+  populateEmployeeDropdowns();
+  showToast(`Zaposleni "${name}" je dodat.`, 'success');
+}
+
+function removeEmployee(name) {
+  if (!confirm(`Ukloniti zaposlenog "${name}"?`)) return;
+  const employees = loadEmployees().filter(e => e !== name);
+  saveEmployees(employees);
+  renderEmployeeList();
+  populateEmployeeDropdowns();
+  showToast(`Zaposleni "${name}" je uklonjen.`, 'warning');
+}
+
+// ---- Overdue/Soon list ----
+function showOverdueList() {
+  const entries = loadEntries();
+  const alerts = entries.filter(e => {
+    const s = getStatus(e);
+    return s === 'overdue' || s === 'soon';
+  }).sort((a, b) => new Date(a.deadline) - new Date(b.deadline));
+
+  const container = document.getElementById('overdueList');
+  if (alerts.length === 0) {
+    container.innerHTML = '<p style="text-align:center;color:var(--text-light);padding:1rem;">Nema upozorenja. Svi rokovi su u redu.</p>';
+  } else {
+    container.innerHTML = alerts.map(e => {
+      const status = getStatus(e);
+      const days = daysUntil(e.deadline);
+      const icon = status === 'overdue' ? '&#9888;' : '&#9203;';
+      const color = status === 'overdue' ? 'var(--danger)' : 'var(--warning)';
+      const msg = status === 'overdue'
+        ? `Rok istekao pre ${Math.abs(days)} dana`
+        : `Rok ističe za ${days} dana`;
+      return `<div style="padding:0.75rem;border-left:4px solid ${color};margin-bottom:0.75rem;background:${status === 'overdue' ? 'var(--urgent-bg)' : 'var(--soon-bg)'};border-radius:0 6px 6px 0;">
+        <div style="font-weight:600;">${icon} ${escapeHtml(e.subject)}</div>
+        <div style="font-size:0.85rem;color:var(--text-light);margin-top:0.25rem;">
+          Prosleđeno: ${escapeHtml(e.assignee)} | Rok: ${formatDate(e.deadline)} | ${msg}
+        </div>
+      </div>`;
+    }).join('');
+  }
+  openModal('overdueModal');
+}
+
+// ---- Modal helpers ----
+function openModal(id) {
+  document.getElementById(id).classList.add('active');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('active');
+}
+
+// Close on overlay click
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', e => {
+    if (e.target === overlay) overlay.classList.remove('active');
+  });
+});
+
+// Close on Escape
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.modal-overlay.active').forEach(m => m.classList.remove('active'));
+  }
+});
+
+// ---- Toast ----
+function showToast(msg, type = 'info') {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = 'toast ' + type;
+  toast.innerHTML = msg;
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transition = 'opacity 0.3s';
+    setTimeout(() => toast.remove(), 300);
+  }, 3000);
+}
+
+// ---- Deadline checker (runs every 60s) ----
+function checkDeadlines() {
+  const entries = loadEntries();
+  const now = new Date();
+  entries.forEach(e => {
+    if (e.completed) return;
+    const days = daysUntil(e.deadline);
+    if (days === 0) {
+      showToast(`Rok za "${e.subject}" ističe DANAS!`, 'error');
+    } else if (days === 1) {
+      showToast(`Rok za "${e.subject}" ističe sutra.`, 'warning');
+    }
+  });
+  updateStats();
+}
+
+// ---- App Menu ----
+function toggleAppMenu(e) {
+  e.stopPropagation();
+  document.getElementById('appDropdown').classList.toggle('open');
+}
+
+document.addEventListener('click', () => {
+  document.getElementById('appDropdown').classList.remove('open');
+});
+
+// ---- Export (CSV) ----
+function exportData() {
+  document.getElementById('appDropdown').classList.remove('open');
+  const entries = loadEntries();
+  if (entries.length === 0) { showToast('Nema podataka za izvoz.', 'warning'); return; }
+
+  const priorityMap = { high: 'Visok', medium: 'Srednji', low: 'Nizak' };
+  const statusMap = { active: 'Aktivan', completed: 'Završeno', overdue: 'Probijen rok', soon: 'Ističe uskoro' };
+
+  const headers = ['ID', 'Predmet', 'Pošiljalac', 'Delegirao', 'Prosleđeno', 'Prioritet', 'Datum prijema', 'Rok', 'Status', 'Datum završetka', 'Napomena'];
+
+  const rows = entries.map(e => [
+    e.id,
+    e.subject,
+    e.sender || '',
+    e.delegatedBy || '',
+    e.assignee,
+    priorityMap[e.priority] || e.priority,
+    e.date,
+    e.deadline,
+    statusMap[getStatus(e)] || '',
+    e.completedDate || '',
+    e.note || ''
+  ].map(v => `"${String(v).replace(/"/g, '""')}"`));
+
+  const csv = '\uFEFF' + [headers.map(h => `"${h}"`), ...rows].map(r => r.join(';')).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const date = new Date().toISOString().slice(0, 10);
+  a.href = url;
+  a.download = `evidencija_poslova_${date}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Podaci su izvezeni u CSV fajl.', 'success');
+}
+
+// ---- Backup (JSON) ----
+function backupData() {
+  document.getElementById('appDropdown').classList.remove('open');
+  // Reset modal state
+  document.querySelector('input[name="backupPeriod"][value="all"]').checked = true;
+  document.getElementById('dateRangeRow').classList.remove('visible');
+  const today = new Date().toISOString().slice(0, 10);
+  document.getElementById('backupFrom').value = '';
+  document.getElementById('backupTo').value = today;
+  openModal('backupModal');
+}
+
+function toggleDateRange(radio) {
+  document.getElementById('dateRangeRow').classList.toggle('visible', radio.value === 'range');
+}
+
+function executeBackup() {
+  const period = document.querySelector('input[name="backupPeriod"]:checked').value;
+  let entries = loadEntries();
+  let suffix = 'sve';
+
+  if (period === 'range') {
+    const from = document.getElementById('backupFrom').value;
+    const to = document.getElementById('backupTo').value;
+    if (!from || !to) { showToast('Unesite oba datuma raspona.', 'error'); return; }
+    if (from > to) { showToast('Datum "Od" mora biti pre datuma "Do".', 'error'); return; }
+    entries = entries.filter(e => {
+      const d = e.date || e.deadline || '';
+      return d >= from && d <= to;
+    });
+    suffix = `${from}_${to}`;
+  }
+
+  const backup = {
+    exportedAt: new Date().toISOString(),
+    period: period === 'all' ? 'sve' : `${document.getElementById('backupFrom').value} – ${document.getElementById('backupTo').value}`,
+    entries,
+    employees: loadEmployees(),
+    senders: loadSenders()
+  };
+
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `backup_evidencija_${suffix}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  closeModal('backupModal');
+  showToast(`Backup (${entries.length} unosa) je uspešno sačuvan.`, 'success');
+}
+
+// ---- Delete data ----
+function deleteAllData() {
+  document.getElementById('appDropdown').classList.remove('open');
+  if (!confirm('Ovo će trajno obrisati SVE podatke (unosi, zaposleni, pošiljaoci). Ova akcija se ne može poništiti. Nastavi?')) return;
+  saveEntries([]);
+  saveEmployees([]);
+  saveSenders([]);
+  populateEmployeeDropdowns();
+  populateSenderDatalist();
+  renderTable();
+  showToast('Svi podaci su obrisani.', 'warning');
+}
+
+function deleteEntriesOnly() {
+  document.getElementById('appDropdown').classList.remove('open');
+  if (!confirm('Ovo će trajno obrisati sve unose, ali zaposleni i pošiljaoci ostaju. Nastavi?')) return;
+  saveEntries([]);
+  renderTable();
+  showToast('Svi unosi su obrisani. Zaposleni i pošiljaoci su zadržani.', 'warning');
+}
+
+// ---- Import (JSON backup) ----
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  event.target.value = '';
+
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const backup = JSON.parse(e.target.result);
+      if (!backup.entries || !Array.isArray(backup.entries)) {
+        showToast('Neispravan format fajla.', 'error'); return;
+      }
+      if (!confirm(`Uvoz će zameniti sve postojeće podatke (${backup.entries.length} unosa, ${(backup.employees||[]).length} zaposlenih, ${(backup.senders||[]).length} pošiljalaca). Nastavi?`)) return;
+      saveEntries(backup.entries);
+      if (backup.employees) saveEmployees(backup.employees);
+      if (backup.senders) saveSenders(backup.senders);
+      populateEmployeeDropdowns();
+      populateSenderDatalist();
+      renderTable();
+      showToast('Podaci su uspešno uvezeni.', 'success');
+    } catch {
+      showToast('Greška pri čitanju fajla.', 'error');
+    }
+  };
+  reader.readAsText(file, 'UTF-8');
+}
+
+// ---- Voice Input (Web Speech API) ----
+let activeRecognition = null;
+let activeVoiceBtn = null;
+
+function toggleVoice(targetId, btn) {
+  if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+    showToast('Govorni unos nije podržan u ovom pretraživaču. Koristite Chrome.', 'error');
+    return;
+  }
+
+  // If already recording this field, stop
+  if (activeRecognition && activeVoiceBtn === btn) {
+    activeRecognition.stop();
+    return;
+  }
+
+  // If recording another field, stop that first
+  if (activeRecognition) {
+    activeRecognition.stop();
+  }
+
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const recognition = new SpeechRecognition();
+  recognition.lang = 'sr-RS';
+  recognition.continuous = true;
+  recognition.interimResults = true;
+
+  const target = document.getElementById(targetId);
+  const textBefore = target.value;
+
+  btn.classList.add('recording');
+  activeRecognition = recognition;
+  activeVoiceBtn = btn;
+
+  let finalTranscript = '';
+
+  recognition.onresult = (event) => {
+    let interim = '';
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      if (event.results[i].isFinal) {
+        finalTranscript += event.results[i][0].transcript;
+      } else {
+        interim += event.results[i][0].transcript;
+      }
+    }
+    const separator = textBefore && !textBefore.endsWith(' ') ? ' ' : '';
+    target.value = textBefore + separator + finalTranscript + interim;
+  };
+
+  recognition.onerror = (event) => {
+    if (event.error === 'not-allowed') {
+      showToast('Mikrofon nije dozvoljen. Omogućite pristup mikrofonu.', 'error');
+    } else if (event.error !== 'aborted') {
+      showToast('Greška pri govornom unosu: ' + event.error, 'error');
+    }
+    btn.classList.remove('recording');
+    activeRecognition = null;
+    activeVoiceBtn = null;
+  };
+
+  recognition.onend = () => {
+    btn.classList.remove('recording');
+    activeRecognition = null;
+    activeVoiceBtn = null;
+  };
+
+  recognition.start();
+  showToast('Govorite...', 'info');
+}
+
+// ---- Predefined Senders ----
+function loadSenders() { return _cache.senders; }
+function saveSenders(senders) {
+  _cache.senders = senders;
+  _saveToServer('/api/senders', senders);
+}
+
+function populateSenderDatalist() {
+  const senders = loadSenders();
+  const datalist = document.getElementById('senderDatalist');
+  datalist.innerHTML = senders.map(s => `<option value="${escapeHtml(s)}">`).join('');
+}
+
+function openSenderModal() {
+  renderSenderList();
+  openModal('senderModal');
+}
+
+function renderSenderList() {
+  const senders = loadSenders();
+  const list = document.getElementById('senderList');
+  if (senders.length === 0) {
+    list.innerHTML = '<li style="color:var(--text-light);justify-content:center;">Nema sačuvanih pošiljalaca.</li>';
+  } else {
+    list.innerHTML = senders.map(s =>
+      `<li>${escapeHtml(s)} <button class="btn btn-danger btn-small" onclick="removeSender('${escapeHtml(s).replace(/'/g, "\\'")}')">Ukloni</button></li>`
+    ).join('');
+  }
+}
+
+function addSender() {
+  const input = document.getElementById('newSenderName');
+  const name = input.value.trim();
+  if (!name) { showToast('Unesite ime ili email pošiljaoca.', 'error'); return; }
+  const senders = loadSenders();
+  if (senders.includes(name)) { showToast('Pošiljalac već postoji.', 'error'); return; }
+  senders.push(name);
+  senders.sort((a, b) => a.localeCompare(b, 'sr'));
+  saveSenders(senders);
+  input.value = '';
+  renderSenderList();
+  populateSenderDatalist();
+  showToast(`Pošiljalac "${name}" je dodat.`, 'success');
+}
+
+function removeSender(name) {
+  if (!confirm(`Ukloniti pošiljaoca "${name}"?`)) return;
+  const senders = loadSenders().filter(s => s !== name);
+  saveSenders(senders);
+  renderSenderList();
+  populateSenderDatalist();
+  showToast(`Pošiljalac "${name}" je uklonjen.`, 'warning');
+}
+
+// ---- Auto Backup (server-side) ----
+const AUTO_BACKUP_HOUR = 16;
+
+function doAutoBackup(reason) {
+  const entries = loadEntries();
+  fetch('/api/backup/auto', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      entries,
+      employees: loadEmployees(),
+      senders: loadSenders()
+    })
+  }).then(r => {
+    if (!r.ok) throw new Error('Backup failed');
+    return r.json();
+  }).then(result => {
+    _cache.lastAutoBackup = result.date;
+    updateAutoBackupStatus();
+    showToast(`Auto backup (${reason}) sačuvan na serveru — ${entries.length} unosa.`, 'success');
+  }).catch(err => {
+    console.error('Auto backup failed:', err);
+    showToast('Auto backup nije uspeo!', 'error');
+  });
+}
+
+function updateAutoBackupStatus() {
+  const last = _cache.lastAutoBackup;
+  const statusEl = document.getElementById('autoBackupStatus');
+  const labelEl = document.getElementById('autoBackupLabel');
+  const dotEl = document.getElementById('autoBackupDot');
+  statusEl.style.display = 'flex';
+
+  if (!last) {
+    labelEl.textContent = 'Auto backup: nije rađen';
+    dotEl.style.background = '#f87171';
+    return;
+  }
+
+  const lastDate = new Date(last);
+  const today = new Date();
+  const isToday = lastDate.toDateString() === today.toDateString();
+  const timeStr = lastDate.toLocaleTimeString('sr-Latn-RS', { hour: '2-digit', minute: '2-digit' });
+  const dateStr = lastDate.toLocaleDateString('sr-Latn-RS', { day: '2-digit', month: '2-digit' });
+
+  labelEl.textContent = isToday
+    ? `Backup: danas ${timeStr}`
+    : `Backup: ${dateStr} ${timeStr}`;
+  dotEl.style.background = isToday ? '#4ade80' : '#fbbf24';
+}
+
+function checkAutoBackup() {
+  const now = new Date();
+  if (now.getHours() < AUTO_BACKUP_HOUR) return;
+
+  const last = _cache.lastAutoBackup;
+  const today = now.toDateString();
+
+  if (!last || new Date(last).toDateString() !== today) {
+    doAutoBackup('16:00 automatski');
+  }
+}
+
+function checkAutoBackupOnLoad() {
+  const now = new Date();
+  if (now.getHours() >= AUTO_BACKUP_HOUR) {
+    const last = _cache.lastAutoBackup;
+    if (!last || new Date(last).toDateString() !== now.toDateString()) {
+      setTimeout(() => doAutoBackup('pokretanje nakon 16:00'), 1500);
+    }
+  }
+  updateAutoBackupStatus();
+}
+
+// ---- Init (load data from server, then render) ----
+async function initApp() {
+  try {
+    const [entries, employees, senders, meta] = await Promise.all([
+      fetch('/api/entries').then(r => r.json()),
+      fetch('/api/employees').then(r => r.json()),
+      fetch('/api/senders').then(r => r.json()),
+      fetch('/api/auto-backup-date').then(r => r.json())
+    ]);
+    _cache.entries = entries;
+    _cache.employees = employees;
+    _cache.senders = senders;
+    _cache.lastAutoBackup = meta.date || null;
+  } catch (err) {
+    console.error('Failed to load data from server:', err);
+    showToast('Greška pri učitavanju podataka sa servera!', 'error');
+  }
+
+  populateEmployeeDropdowns();
+  populateSenderDatalist();
+  renderTable();
+  checkDeadlines();
+  checkAutoBackupOnLoad();
+
+  setInterval(checkDeadlines, 60000);
+  setInterval(checkAutoBackup, 60000);
+}
+
+initApp();
+
+// Enter key in employee input
+document.getElementById('newEmployeeName').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addEmployee();
+});
+
+// Enter key in sender input
+document.getElementById('newSenderName').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addSender();
+});
+</script>
+</body>
+</html>
