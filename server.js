@@ -13,12 +13,15 @@ app.use(express.static(__dirname));
 
 let storage;
 
-if (process.env.UPSTASH_REDIS_REST_URL) {
+const REDIS_URL = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
+
+if (REDIS_URL) {
   // ---- Upstash Redis storage (Vercel cloud) ----
   const { Redis } = require('@upstash/redis');
   const redis = new Redis({
-    url: process.env.UPSTASH_REDIS_REST_URL,
-    token: process.env.UPSTASH_REDIS_REST_TOKEN
+    url: REDIS_URL,
+    token: REDIS_TOKEN
   });
 
   storage = {
